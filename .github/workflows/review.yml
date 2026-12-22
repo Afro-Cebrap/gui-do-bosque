@@ -1,0 +1,91 @@
+name: Gui do Bosque — revisão de código (reutilizável) 🌳
+
+# Workflow reutilizável. Os repositórios revisados chamam este arquivo com
+#   uses: Afro-Cebrap/gui-do-bosque/.github/workflows/review.yml@main
+# O token de identidade (OIDC) é emitido em nome do repositório que chama;
+# por isso a permissão no Google Cloud é dada por repositório revisado
+# (ver docs/runbook.md).
+
+on:
+  workflow_call:
+    inputs:
+      normas:
+        description: "Nome do arquivo de normas em knowledge/, sem .md (ex.: segregbr)"
+        type: string
+        required: true
+      model:
+        description: "Modelo do Vertex AI"
+        type: string
+        default: "gemini-3.1-pro-preview"
+      gui_ref:
+        description: "Versão (branch ou tag) do Gui do Bosque a usar"
+        type: string
+        default: "main"
+
+permissions:
+  id-token: write   # Workload Identity Federation (sem chaves)
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout do repositório revisado
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # histórico completo para o 'git diff base..head'
+
+      - name: Checkout do Gui do Bosque
+        uses: actions/checkout@v4
+        with:
+          repository: Afro-Cebrap/gui-do-bosque
+          ref: ${{ inputs.gui_ref }}
+          path: .gui-do-bosque
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          pip install --upgrade "google-genai>=1.51.0" google-auth
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: 'projects/624337272246/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
+          service_account: 'gui-do-bosque@gui-do-bosque.iam.gserviceaccount.com'
+
+      - name: Run Gui do Bosque Reviewer
+        env:
+          GOOGLE_CLOUD_PROJECT: 'gui-do-bosque'
+          GOOGLE_CLOUD_LOCATION: 'global'
+          GEMINI_MODEL: ${{ inputs.model }}
+          GUI_NORMAS: .gui-do-bosque/knowledge/${{ inputs.normas }}.md
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY:  ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python .gui-do-bosque/src/gui_bot_script.py
+
+      - name: Generate GitHub App Token
+        id: generate-token
+        if: github.event_name == 'pull_request'
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.GUI_BOT_APP_ID }}
+          private-key: ${{ secrets.GUI_BOT_PRIVATE_KEY }}
+
+      - name: Post Comment on PR
+        if: github.event_name == 'pull_request' && hashFiles('review_output.md') != ''
+        uses: mshick/add-pr-comment@v2
+        with:
+          repo-token: ${{ steps.generate-token.outputs.token }}
+          message-path: review_output.md
+
+      - name: Print Review to Logs
+        if: always() && hashFiles('review_output.md') != ''
+        run: cat review_output.md

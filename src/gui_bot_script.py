@@ -3,10 +3,15 @@ import glob
 import subprocess
 from google import genai
 
-# --- Configuração do modelo (Vertex AI) ---
+# --- Configuração do modelo ---
+# GUI_BACKEND = "api"    -> API do Gemini com chave (camada gratuita; padrão)
+# GUI_BACKEND = "vertex" -> Vertex AI no projeto gui-do-bosque (pago por uso)
+# Não há troca automática de "api" para "vertex": sem chave, a execução falha
+# em vez de gerar custo.
+GUI_BACKEND     = os.environ.get("GUI_BACKEND", "api").strip().lower()
+GEMINI_MODEL    = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
 VERTEX_PROJECT  = os.environ.get("GOOGLE_CLOUD_PROJECT", "gui-do-bosque")
 VERTEX_LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "global")
-GEMINI_MODEL    = os.environ.get("GEMINI_MODEL", "gemini-3.1-pro-preview")
 
 # --- Base de conhecimento ---
 # O revisor usa APENAS as normas escritas à mão pela equipe (pasta knowledge/).
@@ -84,9 +89,24 @@ def read_local_code(file_paths):
     return code_context
 
 
+def make_client():
+    """Cria o cliente do modelo conforme GUI_BACKEND (sem fallback para o pago)."""
+    if GUI_BACKEND == "vertex":
+        print(f"🤖 Backend: Vertex AI (pago), projeto {VERTEX_PROJECT}, local {VERTEX_LOCATION}.")
+        return genai.Client(vertexai=True, project=VERTEX_PROJECT, location=VERTEX_LOCATION)
+    if GUI_BACKEND != "api":
+        raise SystemExit(f"❌ GUI_BACKEND inválido: {GUI_BACKEND!r} (use 'api' ou 'vertex').")
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise SystemExit("❌ GUI_BACKEND=api, mas o secret GEMINI_API_KEY não está definido. "
+                         "Nada foi enviado ao modelo.")
+    print("🤖 Backend: API do Gemini com chave (camada gratuita).")
+    return genai.Client(api_key=api_key)
+
+
 def call_gemini(normas, code, diff, pr_context):
-    print(f"🤖 Invocando {GEMINI_MODEL} via Vertex AI (projeto {VERTEX_PROJECT}, local {VERTEX_LOCATION})...")
-    client = genai.Client(vertexai=True, project=VERTEX_PROJECT, location=VERTEX_LOCATION)
+    print(f"🤖 Invocando {GEMINI_MODEL}...")
+    client = make_client()
 
     mode = ("PULL REQUEST REVIEW: focus on what changed (see DIFF); use the full files only for context."
             if IS_PR else

@@ -1,6 +1,6 @@
 # Runbook — Gui do Bosque
 
-Última atualização: 22/12/2026.
+Última atualização: 22/12/2026 (v1.1.0: API gratuita).
 
 ## Infraestrutura
 
@@ -12,7 +12,8 @@
 | Repositórios autorizados | segregbr (ID 1225749243), por `attribute.repository_id` |
 | Bucket privado | `gui-do-bosque-biblioteca` (biblioteca bruta; hoje sem uso pelo revisor) |
 | GitHub App | secrets `GUI_BOT_APP_ID` e `GUI_BOT_PRIVATE_KEY`, nos repositórios revisados |
-| Modelo | `gemini-3.1-pro-preview` (preview: pode ser descontinuado) |
+| Modelo e backend | `gemini-3.5-flash` pela API do Gemini, camada gratuita (`backend: api`, padrão). O Vertex AI (`backend: vertex`, pago) fica como alternativa. |
+| Chave da API | secret `GEMINI_API_KEY` no repositório revisado. A chave é de um projeto do AI Studio **sem faturamento**: se o projeto tiver faturamento, a chave cai na camada paga. |
 
 O Workload Identity e as contas de serviço do Gui são de responsabilidade do Afro. Nenhum Terraform de fornecedor deve mexer neles.
 
@@ -26,22 +27,24 @@ O Workload Identity e as contas de serviço do Gui são de responsabilidade do A
      --role=roles/iam.workloadIdentityUser \
      --member="principalSet://iam.googleapis.com/projects/624337272246/locations/global/workloadIdentityPools/github-pool/attribute.repository_id/<ID>"
    ```
-3. Instalar o GitHub App do Gui no repositório e criar os secrets `GUI_BOT_APP_ID` e `GUI_BOT_PRIVATE_KEY`.
+3. Instalar o GitHub App do Gui no repositório e criar os secrets `GUI_BOT_APP_ID`, `GUI_BOT_PRIVATE_KEY` e `GEMINI_API_KEY`. (O passo 2 só é necessário no modo `vertex`.)
 4. Escrever `knowledge/<repo>.md` neste repositório.
 5. No repositório, criar `.github/workflows/gui_do_bosque.yml` chamando `review.yml` com `normas: <repo>`.
 
-## Trocar o modelo
+## Trocar o modelo ou o backend
 
-No workflow do repositório revisado, passar `model: <id do modelo>` em `with:`. Antes, testar no Cloud Shell:
+No workflow do repositório revisado, em `with:`, passar `model: <id>` e, se for o caso, `backend: vertex`. Antes, testar com a chave:
 
 ```bash
-python3 -c "from google import genai; c=genai.Client(vertexai=True,project='gui-do-bosque',location='global'); print(c.models.generate_content(model='<id>',contents='Responda só: ok').text)"
+python3 -c "from google import genai; c=genai.Client(api_key='SUA_CHAVE'); print(c.models.generate_content(model='<id>',contents='Responda só: ok').text)"
 ```
 
-Atenção ao preço do modelo novo antes de trocar.
+Só modelos com camada gratuita mantêm o custo zero (conferir em ai.google.dev/gemini-api/docs/pricing). O `gemini-3.1-pro-preview` não tem camada gratuita. Na camada gratuita, o Google pode usar o que é enviado para melhorar os produtos; aqui o código revisado e as normas já são públicos.
 
 ## Custos (estimativa de 22/12/2026)
 
+- **Modo padrão (`backend: api`, `gemini-3.5-flash`, camada gratuita): custo zero**, dentro dos limites de uso da camada gratuita (ver aistudio.google.com/rate-limit). Acima do limite, a chamada falha; não é cobrada.
+- Os itens abaixo valem para o modo pago (`backend: vertex`).
 - Referência no Vertex para modelos Pro preview: US$ 2 por milhão de tokens de entrada e US$ 12 por milhão de saída (até 200 mil tokens de entrada por chamada).
 - Revisão de um PR típico: cerca de US$ 0,10. Revisão do `src/` inteiro (disparo manual): cerca de US$ 0,20–0,30.
 - Construção antiga da base de conhecimento (`legacy/`): cerca de US$ 5–10 por execução, porque relê a biblioteca inteira (~2 milhões de tokens). **Está desativada e sem workflow. Não reativar sem decisão de orçamento.**
@@ -64,4 +67,6 @@ Atenção ao preço do modelo novo antes de trocar.
 | "Authenticate to Google Cloud": *rejected by the attribute condition* | Repositório fora da organização ou condição do provedor alterada |
 | "Authenticate…": *getAccessToken denied* | Falta o passo 2 de "Adicionar um repositório" |
 | "Run…": *404 / model not found* | Modelo descontinuado: trocar o modelo |
+| "Run…": *GEMINI_API_KEY não está definido* | Falta o secret no repositório revisado |
+| "Run…": *429 / quota / RESOURCE_EXHAUSTED* | Limite da camada gratuita atingido: esperar ou reduzir o tamanho da revisão |
 | "Generate GitHub App Token" | Chave do App trocada ou App desinstalado |

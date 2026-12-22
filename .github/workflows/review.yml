@@ -13,10 +13,14 @@ on:
         description: "Nome do arquivo de normas em knowledge/, sem .md (ex.: segregbr)"
         type: string
         required: true
-      model:
-        description: "Modelo do Vertex AI"
+      backend:
+        description: "'api' (API do Gemini, camada gratuita) ou 'vertex' (Vertex AI, pago)"
         type: string
-        default: "gemini-3.1-pro-preview"
+        default: "api"
+      model:
+        description: "Modelo do Gemini"
+        type: string
+        default: "gemini-3.5-flash"
       gui_ref:
         description: "Versão (branch ou tag) do Gui do Bosque a usar"
         type: string
@@ -53,6 +57,7 @@ jobs:
           pip install --upgrade "google-genai>=1.51.0" google-auth
 
       - name: Authenticate to Google Cloud
+        if: inputs.backend == 'vertex'   # só no modo pago
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: 'projects/624337272246/locations/global/workloadIdentityPools/github-pool/providers/github-provider'
@@ -60,6 +65,8 @@ jobs:
 
       - name: Run Gui do Bosque Reviewer
         env:
+          GUI_BACKEND: ${{ inputs.backend }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GOOGLE_CLOUD_PROJECT: 'gui-do-bosque'
           GOOGLE_CLOUD_LOCATION: 'global'
           GEMINI_MODEL: ${{ inputs.model }}

@@ -8,7 +8,7 @@ O parecer é de apoio. A decisão sobre cada PR é sempre da equipe.
 
 - O repositório revisado tem um workflow curto que chama `.github/workflows/review.yml` deste repositório.
 - O revisor lê só as normas do repositório revisado, em `knowledge/<nome>.md` (hoje: `knowledge/segregbr.md`). As normas são escritas à mão pela equipe e prevalecem sobre o conhecimento geral do modelo.
-- O modelo roda no Vertex AI, no projeto Google Cloud `gui-do-bosque`, com autenticação sem chaves (Workload Identity Federation).
+- O modelo padrão é o `gemini-3.5-flash`, pela camada gratuita da API do Gemini (secret `GEMINI_API_KEY`). O Vertex AI, no projeto Google Cloud `gui-do-bosque`, fica como alternativa paga.
 - O comentário no PR é publicado pelo GitHub App do Gui.
 
 ## Como usar num repositório
@@ -28,7 +28,7 @@ legacy/                        construção antiga da base de conhecimento (desa
 
 ## Custo
 
-Cada revisão chama um modelo pago do Vertex AI (centavos de dólar por PR). Ver `docs/runbook.md`.
+No modo padrão (camada gratuita), custo zero dentro dos limites de uso. O modo Vertex é pago. Ver `docs/runbook.md`.
 
 ## Licença
 

@@ -1,6 +1,6 @@
 # Normas do revisor — Gui do Bosque
 
-Versão 1 · 22/12/2026 · mantido à mão pela equipe (não é gerado automaticamente).
+Versão 1.1 · 22/12/2026 · mantido à mão pela equipe (não é gerado automaticamente).
 Estas normas são a única base de conhecimento do revisor e prevalecem sobre o conhecimento geral do modelo e sobre a literatura.
 
 ## 1. O que o segregbr é hoje
@@ -35,7 +35,7 @@ Estes temas são trabalho futuro decidido pela equipe. O revisor não deve trat�
 - O valor de um setor censitário é a **contribuição** do setor para o índice da unidade (município ou RM), não um índice do setor. Setores de RM aparecem duas vezes (`unit_type` = muni e metro).
 - D e H usam cinco grupos (branca, preta, parda, amarela, indígena), para permitir ver pretos e pardos separados. As conclusões tratam de negros = pretos + pardos (`pp`), conforme o Estatuto da Igualdade Racial.
 - Alvos da cidade-teste para os testes de fórmula: D = 0,4800; G = 0,6400; V = 0,3200; H = 0,2599; R = 0,1934.
-- RIDEs: identificar com `regex("\\bride\\b", ignore_case = TRUE)`. Comparação de texto sensível a maiúsculas já falhou em silêncio.
+- RIDEs: no nome da RM, `REGEX_RIDE_NAME` = `"\\bride\\b"`; no campo de tipo (`type`), `REGEX_RIDE_TYPE` = `"^(raide|ride)"`, de propósito, para pegar também "RAIDE". As duas regras ficam em `src/utils/constants.R` e devem ser usadas sempre com `ignore_case = TRUE`. Comparação sensível a maiúsculas já falhou em silêncio: apontar só se faltar `ignore_case = TRUE`.
 
 ## 4. Convenções de código
 

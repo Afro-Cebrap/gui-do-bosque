@@ -59,6 +59,15 @@ Só modelos com camada gratuita mantêm o custo zero (conferir em ai.google.dev/
 - **Créditos:** programas de créditos do Google Cloud para organizações sem fins lucrativos ou de pesquisa cobrem o gasto sem mudar a arquitetura.
 - **Base de conhecimento barata:** construir só quando os documentos mudarem, com modelo Flash e só sobre os textos do projeto (não a biblioteca inteira).
 
+## Histórico da infraestrutura
+
+| Período | Como funcionava |
+|---|---|
+| até jun/2026 | Dentro do segregbr; API do Gemini com chave (AI Studio, camada gratuita), `gemini-2.5-flash` |
+| jun–set/2026 | Dentro do segregbr; Vertex AI no projeto `mapa-da-segregacao`, `gemini-3.1-pro-preview`; resumo semanal do Drive (`guidelines_cache.md`) |
+| set–dez/2026 | Parado: o WIF do projeto do Mapa passou a recusar o segregbr (*rejected by the attribute condition*) |
+| 22/12/2026 | Repositório próprio; projeto `gui-do-bosque`; normas escritas à mão no lugar do resumo; volta à camada gratuita com `gemini-3.5-flash`; faturamento do projeto `gui-do-bosque` desligado |
+
 ## Diagnóstico rápido
 
 | Onde falhou | Causa provável |
